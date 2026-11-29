@@ -60,7 +60,7 @@ jobs:
           python3 -c '
           p = "android/app/src/main/AndroidManifest.xml"
           s = open(p).read()
-          meta = "<meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"ca-app-pub-3940256099942544~3347511713\"/></application>"
+          meta = "<meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"ca-app-pub-6419268533832206~6947452535\"/></application>"
           perm = "<uses-permission android:name=\"com.android.vending.BILLING\"/><queries><intent><action android:name=\"android.intent.action.VIEW\"/><data android:scheme=\"whatsapp\"/></intent><intent><action android:name=\"android.intent.action.VIEW\"/><data android:scheme=\"https\"/></intent><intent><action android:name=\"android.intent.action.DIAL\"/></intent></queries><application"
           open(p, "w").write(s.replace("<application", perm, 1).replace("</application>", meta, 1))
           '
@@ -68,7 +68,9 @@ jobs:
           python3 -c '
           p = "lib/svc.dart"
           s = open(p).read()
-          open(p, "w").write(s.replace("https://wa.me{_num(phone)}?text=", "whatsapp://send?phone=${_num(phone)}&text="))
+          s = s.replace("https://wa.me{_num(phone)}?text=", "whatsapp://send?phone=${_num(phone)}&text=")
+          s = s.replace("ca-app-pub-3940256099942544/1033173712", "ca-app-pub-6419268533832206/3534821130")
+          open(p, "w").write(s)
           '
       - run: |
           python3 -c '
@@ -97,3 +99,4 @@ jobs:
             build/app/outputs/flutter-apk/app-release.apk
             build/app/outputs/bundle/release/app-release.aab
             android/app/merakhata-keystore.jks
+            
