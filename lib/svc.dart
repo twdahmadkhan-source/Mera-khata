@@ -17,28 +17,34 @@ import 'package:url_launcher/url_launcher.dart';
 import 'db.dart';
 import 'main.dart';
 
-const green = Color(0xFF1B9E4B), red = Color(0xFFD32F2F), blue = Color(0xFF1565C0);
+const green = Color(0xFF1B5E20), red = Color(0xFFB71C1C), blue = Color(0xFF1565C0);
 final guest = ValueNotifier<bool>(false);
 final isPro = ValueNotifier<bool>(false);
+final adFreeUntil = ValueNotifier<int>(0);
 
 class Svc {
   static final _tts = FlutterTts();
   static InterstitialAd? _ad;
+  static RewardedAd? _rewardAd;
   static StreamSubscription<List<PurchaseDetails>>? _sub;
 
-  // Play Store par apni asli AdMob Interstitial ID yahan lagayein
-  static const String adUnitId = 'ca-app-pub-3940256099942544/1033173712';
-  // Play Console mein banayi gayi Rs 350/month Subscription ID
+  // ======== ADMOB AD UNIT IDS ========
+  static const String adUnitId = 'ca-app-pub-6419260533832206/3534821130';
+  static const String bannerUnitId = 'ca-app-pub-3940256099942544/6300978111';
+  static const String rewardedUnitId = 'ca-app-pub-3940256099942544/5224354917';
   static const String proProductId = 'mera_khata_pro_monthly';
 
+  static bool get isAdFree => isPro.value || DateTime.now().millisecondsSinceEpoch < adFreeUntil.value;
   static User? get user => firebaseReady ? FirebaseAuth.instance.currentUser : null;
 
   static Future<void> initMonetization() async {
     final prefs = await SharedPreferences.getInstance();
     isPro.value = prefs.getBool('is_pro') ?? false;
+    adFreeUntil.value = prefs.getInt('ad_free_until') ?? 0;
     try {
       await MobileAds.instance.initialize();
       loadAd();
+      loadRewardedAd();
     } catch (_) {}
     try {
       _sub?.cancel();
@@ -47,9 +53,9 @@ class Svc {
           if (pur.status == PurchaseStatus.purchased || pur.status == PurchaseStatus.restored) {
             isPro.value = true;
             await prefs.setBool('is_pro', true);
-            if (pur.pendingCompletePurchase) {
-              await InAppPurchase.instance.completePurchase(pur);
-            }
+          }
+          if (pur.pendingCompletePurchase) {
+            await InAppPurchase.instance.completePurchase(pur);
           }
         }
       });
@@ -57,7 +63,7 @@ class Svc {
   }
 
   static void loadAd() {
-    if (isPro.value) return;
+    if (isAdFree) return;
     InterstitialAd.load(
       adUnitId: adUnitId,
       request: const AdRequest(),
@@ -68,15 +74,26 @@ class Svc {
     );
   }
 
-  /// Har user ko din mein maximum 2 ads dikhayega (Pro users ke liye 0 ads)
-  static Future<void> showDailyAd() async {
+  static void loadRewardedAd() {
     if (isPro.value) return;
+    RewardedAd.load(
+      adUnitId: rewardedUnitId,
+      request: const AdRequest(),
+      rewardedAdLoadCallback: RewardedAdLoadCallback(
+        onAdLoaded: (ad) => _rewardAd = ad,
+        onAdFailedToLoad: (_) => _rewardAd = null,
+      ),
+    );
+  }
+
+  static Future<void> showDailyAd() async {
+    if (isAdFree) return;
     final prefs = await SharedPreferences.getInstance();
     final today = DateFormat('yyyy-MM-dd').format(DateTime.now());
     final savedDay = prefs.getString('ad_day') ?? '';
     int count = savedDay == today ? (prefs.getInt('ad_count') ?? 0) : 0;
 
-    if (count >= 2) return; // Din ke 2 ads poore ho gaye
+    if (count >= 2) return;
 
     if (_ad != null) {
       await prefs.setString('ad_day', today);
@@ -99,13 +116,50 @@ class Svc {
     }
   }
 
+  static Future<String> watchRewardedFor6Hours() async {
+    if (_rewardAd == null) {
+      loadRewardedAd();
+      return 'Video ad load ho raha hai, 5 second baad dobara tap karein';
+    }
+    final completer = Completer<String>();
+    bool rewarded = false;
+    final ad = _rewardAd!;
+    _rewardAd = null;
+    ad.fullScreenContentCallback = FullScreenContentCallback(
+      onAdDismissedFullScreenContent: (a) {
+        a.dispose();
+        loadRewardedAd();
+        if (!completer.isCompleted) {
+          completer.complete(rewarded
+            ? 'Mubarak ho! Ab 6 ghante tak koi ad nahi dikhega'
+            : 'Poori video dekhein taake 6 ghante ad-free mil sake');
+        }
+      },
+      onAdFailedToShowFullScreenContent: (a, _) {
+        a.dispose();
+        loadRewardedAd();
+        if (!completer.isCompleted) {
+          completer.complete('Video nahi chal saki, dobara koshish karein');
+        }
+      },
+    );
+    await ad.show(onUserEarnedReward: (_, __) async {
+      rewarded = true;
+      final until = DateTime.now().add(const Duration(hours: 6)).millisecondsSinceEpoch;
+      adFreeUntil.value = until;
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt('ad_free_until', until);
+    });
+    return completer.future;
+  }
+
   static Future<String> buyPro() async {
     try {
       final ok = await InAppPurchase.instance.isAvailable();
       if (!ok) return 'Google Play Billing abhi available nahi hai';
       final res = await InAppPurchase.instance.queryProductDetails({proProductId});
       if (res.productDetails.isEmpty) {
-        return 'Play Console par "$proProductId" (Rs 350/month) plan set karein';
+        return 'Play Console par $proProductId (Rs 350/month) plan set karein';
       }
       final param = PurchaseParam(productDetails: res.productDetails.first);
       await InAppPurchase.instance.buyNonConsumable(purchaseParam: param);
@@ -142,10 +196,9 @@ class Svc {
   static Future<void> call(String phone) => launchUrl(Uri.parse('tel:$phone'));
 
   static Future<void> whatsapp(String phone, String name, double bal) => launchUrl(
-      Uri.parse('https://wa.me{_num(phone)}?text=${Uri.encodeComponent('Salam $name bhai, aapke ${bal.abs().toStringAsFixed(0)} rupay baaki hain')}'),
-      mode: LaunchMode.externalApplication);
+    Uri.parse('whatsapp://send?phone=${_num(phone)}&text=${Uri.encodeComponent('Salam $name bhai, aapke ${bal.abs().toStringAsFixed(0)} rupay baqi hain. Shukriya.')}'),
+    mode: LaunchMode.externalApplication);
 
-  // ---------- Backup (Firestore, linked to user's Gmail account) ----------
   static Future<String> backup() async {
     if (!firebaseReady) return 'Cloud Backup jald active hoga (Firebase setup baqi hai)';
     final u = user;
@@ -206,8 +259,7 @@ class Svc {
     return v == null ? null : DateTime.fromMillisecondsSinceEpoch(v);
   }
 
-  // ---------- PDF ----------
-  static Future<void> pdf({int? id}) async {
+  static Future<void> pdf([int? id]) async {
     final all = await DB.customers();
     final list = id == null ? all : all.where((c) => c['id'] == id).toList();
     final df = DateFormat('dd-MM-yyyy');
@@ -215,24 +267,3 @@ class Svc {
     final w = <pw.Widget>[
       pw.Text('Mera Khata - ${df.format(DateTime.now())}', style: pw.TextStyle(fontSize: 22, fontWeight: pw.FontWeight.bold)),
       pw.SizedBox(height: 12),
-    ];
-    for (final c in list) {
-      final b = (c['balance'] as num).toDouble();
-      w.add(pw.Text('${c['name']} (${c['phone']}) - ${b >= 0 ? 'Usne dena hai' : 'Humne dena hai'}: Rs ${b.abs().toStringAsFixed(0)}', style: bold));
-      final es = await DB.entries(c['id'] as int);
-      w.add(pw.TableHelper.fromTextArray(
-          headers: ['Tareekh', 'Qism', 'Rupay', 'Note'],
-          data: es
-              .map((e) => [
-                    df.format(DateTime.fromMillisecondsSinceEpoch(e['date'] as int)),
-                    e['type'] == 'given' ? 'Udhar Diya' : 'Paisa Mila',
-                    '${(e['amount'] as num).toStringAsFixed(0)}',
-                    '${e['note'] ?? ''}'
-                  ])
-              .toList()));
-      w.add(pw.SizedBox(height: 14));
-    }
-    final doc = pw.Document()..addPage(pw.MultiPage(build: (_) => w));
-    await Printing.sharePdf(bytes: await doc.save(), filename: 'mera_khata.pdf');
-  }
-}
