@@ -15,7 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart' show ConflictAlgorithm;
 import 'package:url_launcher/url_launcher.dart';
 import 'db.dart';
-import 'main.dart';
+import 'main.dart';  
 
 const green = Color(0xFF1B5E20), red = Color(0xFFB71C1C), blue = Color(0xFF1565C0);
 final guest = ValueNotifier<bool>(false);
