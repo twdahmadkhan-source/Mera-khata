@@ -90,6 +90,8 @@ jobs:
           t = "BigBtn(red, Icons.logout, \"Logout\", \"Logout\", () async { if (!await confirm(context, \"Pakka Logout Karna Hai?\")) return; final p = await SharedPreferences.getInstance(); await p.setBool(\"guest\", false); guest.value = false; }),]),);}}\nclass RecyclePage extends StatelessWidget { const RecyclePage({super.key}); @override Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text(\"Recycle Bin\")), body: ValueListenableBuilder<int>(valueListenable: DB.tick, builder: (c, _, __) => FutureBuilder<List<M>>(future: DB.deleted(), builder: (c, s) { final l = s.data ?? <M>[]; if (l.isEmpty) return const Center(child: Text(\"Recycle Bin khali hai\", style: TextStyle(fontSize: 24))); return ListView(children: l.map((x) => Card(child: ListTile(leading: avatar(x, 30), title: Text(\"${x[\x27name\x27]}\", style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)), trailing: FilledButton(style: FilledButton.styleFrom(backgroundColor: green), onPressed: () => DB.restore(x[\x27id\x27] as int), child: const Text(\"Wapis Lao\"))))).toList()); }))); }\n"
           open(p, "w").write(s + t)
           '
+      - run: keytool -list -v -keystore android/app/merakhata-keystore.jks -alias merakhata -storepass merakhata123 -keypass merakhata123 | grep "SHA1:"
+
       - run: flutter pub get
       - run: cd android && ./gradlew assembleRelease bundleRelease -x lintVitalAnalyzeRelease
       - uses: actions/upload-artifact@v4
