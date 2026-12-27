@@ -8,7 +8,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
-      - run: flutter create --org com.merakhata.app .
+        - run: flutter create --org com.merakhata --project-name app 
       - run: cp google-services.json android/app/google-services.json
       - run: |
           pip install pillow
