@@ -12,13 +12,12 @@ class DB {
 
   static Future<Database> _open() async {
     final d = await openDatabase(join(await getDatabasesPath(), 'mera_khata.db'),
-        version: 1, onCreate: (d, _) async {
+      version: 1, onCreate: (d, _) async {
       await d.execute(
-          'CREATE TABLE customers(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, phone TEXT, photo TEXT, deleted_at INTEGER)');
+        'CREATE TABLE customers(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, phone TEXT, photo TEXT, deleted_at INTEGER)');
       await d.execute(
-          'CREATE TABLE entries(id INTEGER PRIMARY KEY AUTOINCREMENT, customer_id INTEGER, amount REAL, type TEXT, note TEXT, date INTEGER)');
+        'CREATE TABLE entries(id INTEGER PRIMARY KEY AUTOINCREMENT, customer_id INTEGER, amount REAL, type TEXT, note TEXT, date INTEGER)');
     });
-    // Recycle bin: only khate deleted more than 30 days ago are removed.
     final cut = DateTime.now().subtract(const Duration(days: 30)).millisecondsSinceEpoch;
     final old = await d.query('customers', columns: ['id'], where: 'deleted_at IS NOT NULL AND deleted_at<?', whereArgs: [cut]);
     for (final o in old) {
@@ -28,17 +27,16 @@ class DB {
     return d;
   }
 
-  // balance > 0 : usne dena hai (green) | balance < 0 : humne dena hai (red)
   static const _sel =
-      "SELECT c.*, COALESCE(SUM(CASE WHEN e.type='given' THEN e.amount ELSE -e.amount END),0) AS balance "
-      "FROM customers c LEFT JOIN entries e ON e.customer_id=c.id ";
+    'SELECT c.*, COALESCE(SUM(CASE WHEN e.type=\'given\' THEN e.amount ELSE -e.amount END),0) AS balance '
+    'FROM customers c LEFT JOIN entries e ON e.customer_id=c.id ';
 
-  static Future<List<M>> customers({String q = ''}) async {
+  static Future<List<M>> customers([String q = '']) async {
     final d = await db;
     final t = q.trim();
     return d.rawQuery(
-        '$_sel WHERE c.deleted_at IS NULL ${t.isEmpty ? '' : 'AND (c.name LIKE ? OR c.phone LIKE ?)'} GROUP BY c.id ORDER BY c.name COLLATE NOCASE',
-        t.isEmpty ? [] : ['%$t%', '%$t%']);
+      '$_sel WHERE c.deleted_at IS NULL ${t.isEmpty ? '' : 'AND (c.name LIKE ? OR c.phone LIKE ?)'} GROUP BY c.id ORDER BY c.name COLLATE NOCASE',
+      t.isEmpty ? [] : ['%$t%', '%$t%']);
   }
 
   static Future<M?> customer(int id) async {
@@ -49,7 +47,7 @@ class DB {
   static Future<List<M>> deleted() async => (await db).query('customers', where: 'deleted_at IS NOT NULL', orderBy: 'deleted_at DESC');
 
   static Future<List<M>> entries(int id) async =>
-      (await db).query('entries', where: 'customer_id=?', whereArgs: [id], orderBy: 'date DESC, id DESC');
+    (await db).query('entries', where: 'customer_id=?', whereArgs: [id], orderBy: 'date DESC, id DESC');
 
   static Future<int> addCustomer(String name, String phone, String? photo) async {
     final id = await (await db).insert('customers', {'name': name, 'phone': phone, 'photo': photo});
@@ -57,9 +55,14 @@ class DB {
     return id;
   }
 
+  static Future<void> updateCustomer(int id, String name, String phone, String? photo) async {
+    await (await db).update('customers', {'name': name, 'phone': phone, 'photo': photo}, where: 'id=?', whereArgs: [id]);
+    bump();
+  }
+
   static Future<void> addEntry(int cid, double amt, String type, String note, DateTime date) async {
     await (await db).insert('entries',
-        {'customer_id': cid, 'amount': amt, 'type': type, 'note': note, 'date': date.millisecondsSinceEpoch});
+      {'customer_id': cid, 'amount': amt, 'type': type, 'note': note, 'date': date.millisecondsSinceEpoch});
     bump();
   }
 
@@ -78,3 +81,4 @@ class DB {
     bump();
   }
 }
+
