@@ -265,3 +265,22 @@ class Svc {
       pw.SizedBox(height: 12),
     ];
     for (final c in list) {
+      final b = (c['balance'] as num).toDouble();
+      w.add(pw.Text('${c['name']} (${c['phone']}) - ${b >= 0 ? 'Usne dena hai' : 'Humne dena hai'}: Rs ${b.abs().toStringAsFixed(0)}', style: bold));
+      final es = await DB.entries(c['id'] as int);
+      w.add(pw.TableHelper.fromTextArray(
+          headers: ['Tareekh', 'Qism', 'Rupay', 'Note'],
+          data: es
+              .map((e) => [
+                    df.format(DateTime.fromMillisecondsSinceEpoch(e['date'] as int)),
+                    e['type'] == 'given' ? 'Udhar Diya' : 'Paisa Mila',
+                    '${(e['amount'] as num).toStringAsFixed(0)}',
+                    '${e['note'] ?? ''}'
+                  ])
+              .toList()));
+      w.add(pw.SizedBox(height: 14));
+    }
+    final doc = pw.Document()..addPage(pw.MultiPage(build: (_) => w));
+    await Printing.sharePdf(bytes: await doc.save(), filename: 'mera_khata.pdf');
+  }
+}
