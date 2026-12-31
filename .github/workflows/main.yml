@@ -49,9 +49,11 @@ jobs:
           sb = open(pb).read()
           jvm_fix = """
           subprojects {
-              tasks.withType<JavaCompile>().configureEach {
-                  sourceCompatibility = JavaVersion.VERSION_17.toString()
-                  targetCompatibility = JavaVersion.VERSION_17.toString()
+              afterEvaluate {
+                  extensions.findByType<com.android.build.gradle.BaseExtension>()?.compileOptions {
+                      sourceCompatibility = JavaVersion.VERSION_17
+                      targetCompatibility = JavaVersion.VERSION_17
+                  }
               }
               tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
                   compilerOptions {
