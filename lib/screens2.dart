@@ -400,3 +400,48 @@ class SettingsPage extends StatelessWidget {
           final msg = await Svc.watchRewardedFor6Hours();
           if (context.mounted) snack(context, msg);
         }),
+        BigBtn(Colors.orange.shade800, Icons.restore_from_trash, 'ری سائیکل بن', 'Recycle Bin (30 din)',
+            () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RecyclePage()))),
+        BigBtn(red, Icons.logout, 'لاگ آؤٹ', 'Logout', () async {
+          if (!await confirm(context, 'Pakka Logout Karna Hai?')) return;
+          final p = await SharedPreferences.getInstance();
+          await p.setBool('guest', false);
+          guest.value = false;
+        }),
+      ]),
+    );
+  }
+}
+
+class RecyclePage extends StatelessWidget {
+  const RecyclePage({super.key});
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('Recycle Bin')),
+        body: ValueListenableBuilder<int>(
+          valueListenable: DB.tick,
+          builder: (c, _, __) => FutureBuilder<List<M>>(
+            future: DB.deleted(),
+            builder: (c, s) {
+              final l = s.data ?? <M>[];
+              if (l.isEmpty) return const Center(child: Text('Recycle Bin khali hai', style: TextStyle(fontSize: 24)));
+              return ListView(
+                children: l
+                    .map((x) => Card(
+                          child: ListTile(
+                            leading: avatar(x, 30),
+                            title: Text('${x['name']}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+                            trailing: FilledButton(
+                              style: FilledButton.styleFrom(backgroundColor: green),
+                              onPressed: () => DB.restore(x['id'] as int),
+                              child: const Text('Wapis Lao'),
+                            ),
+                          ),
+                        ))
+                    .toList(),
+              );
+            },
+          ),
+        ),
+      );
+}
