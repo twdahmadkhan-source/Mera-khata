@@ -12,7 +12,7 @@ dependencies:
   firebase_core: any
   firebase_auth: any
   cloud_firestore: any
-  google_sign_in: any
+  google_sign_in: ^6.2.2
   unity_ads_plugin: any
   in_app_purchase: any
   sqflite: any
