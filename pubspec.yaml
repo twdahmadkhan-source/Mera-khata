@@ -9,27 +9,27 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  firebase_core: ^3.12.1
-  firebase_auth: ^5.5.1
-  cloud_firestore: ^5.6.5
-  google_sign_in: ^6.2.2
-  unity_ads_plugin: ^0.3.26
-  in_app_purchase: ^3.2.1
-  sqflite: ^2.4.2
-  path: ^1.9.1
-  path_provider: ^2.1.5
-  shared_preferences: ^2.5.2
-  flutter_tts: ^4.2.2
-  image_picker: ^1.1.2
-  url_launcher: ^6.3.1
-  pdf: ^3.11.3
-  printing: ^5.14.2
-  intl: ^0.20.2
+  firebase_core: any
+  firebase_auth: any
+  cloud_firestore: any
+  google_sign_in: any
+  unity_ads_plugin: any
+  in_app_purchase: any
+  sqflite: any
+  path: any
+  path_provider: any
+  shared_preferences: any
+  flutter_tts: any
+  image_picker: any
+  url_launcher: any
+  pdf: any
+  printing: any
+  intl: any
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_lints: ^5.0.0
+  flutter_lints: any
 
 flutter:
   uses-material-design: true
