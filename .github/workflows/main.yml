@@ -69,7 +69,7 @@ jobs:
           '
       - run: |
           python3 -c '
-          p = "lib/svc.dart"
+          p = "lib/svc.dart" 
           s = open(p).read()
           s = s.replace("https://wa.me{_num(phone)}?text=", "whatsapp://send?phone=${_num(phone)}&text=")
           s = s.replace("ca-app-pub-3940256099942544/1033173712", "ca-app-pub-6419265533832206/3534821130")
