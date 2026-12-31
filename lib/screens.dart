@@ -79,7 +79,7 @@ class _LoginPageState extends State<LoginPage> {
   bool busy = false;
   Future<void> google() async {
     if (!firebaseReady) {
-      snack(context, 'Google Login abhi tayyar ho raha hai. Abhi Bina Login Chalao dabayein.');
+      snack(context, 'Google Login tayyar ho raha hai. Abhi Bina Login Chalao dabayein.');
       return;
     }
     setState(() => busy = true);
@@ -186,6 +186,7 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('Mera Khata • میرا کھاتا')),
+        bottomNavigationBar: unityBanner(),
         body: ValueListenableBuilder<int>(
           valueListenable: DB.tick,
           builder: (c, _, __) => FutureBuilder<List<M>>(
