@@ -36,7 +36,7 @@ jobs:
           EOF
       - run: |
           python3 -c '
-          p = "android/build.gradle.kts"
+          p = "android/settings.gradle.kts"
           s = open(p).read()
           if "google-services" not in s:
               s = s.replace("plugins {", "plugins {\n    id(\"com.google.gms.google-services\") version \"4.4.2\" apply false", 1)
