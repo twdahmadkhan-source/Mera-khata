@@ -29,7 +29,8 @@ jobs:
               img.resize(s, Image.LANCZOS).save(p)
           '
       - run: |
-          keytool -genkey -v -keystore android/app/merakhata-keystore.jks -storetype JKS -keyalg RSA -keysize 2048 -validity 10000 -alias merakhata -storepass merakhata123 -keypass merakhata123 -dname "CN=Mera Khata, OU=Mobile, O=Mera Khata, L=Malakand, S=KPK, C=PK"
+          cp merakhata-keystore.jks android/app/merakhata-keystore.jks
+          keytool -list -v -keystore android/app/merakhata-keystore.jks -storepass merakhata123 -alias merakhata
           cat << 'EOF' > android/key.properties
           storePassword=merakhata123
           keyPassword=merakhata123
@@ -69,7 +70,7 @@ jobs:
           '
       - run: |
           python3 -c '
-          p = "lib/svc.dart" 
+          p = "lib/svc.dart"
           s = open(p).read()
           s = s.replace("https://wa.me{_num(phone)}?text=", "whatsapp://send?phone=${_num(phone)}&text=")
           s = s.replace("ca-app-pub-3940256099942544/1033173712", "ca-app-pub-6419265533832206/3534821130")
