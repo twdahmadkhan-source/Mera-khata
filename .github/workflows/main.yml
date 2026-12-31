@@ -45,24 +45,6 @@ jobs:
           if "google-services" not in s:
               s = s.replace("plugins {", "plugins {\n    id(\"com.google.gms.google-services\") version \"4.4.2\" apply false", 1)
               open(p, "w").write(s)
-          pb = "android/build.gradle.kts"
-          sb = open(pb).read()
-          jvm_fix = """
-          subprojects {
-              afterEvaluate {
-                  extensions.findByType<com.android.build.gradle.BaseExtension>()?.compileOptions {
-                      sourceCompatibility = JavaVersion.VERSION_17
-                      targetCompatibility = JavaVersion.VERSION_17
-                  }
-              }
-              tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
-                  compilerOptions {
-                      jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
-                  }
-              }
-          }
-          """
-          open(pb, "w").write(sb + jvm_fix)
           p2 = "android/app/build.gradle.kts"
           s2 = open(p2).read()
           if "google-services" not in s2:
