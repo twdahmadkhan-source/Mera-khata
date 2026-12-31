@@ -1,7 +1,7 @@
 name: mera_khata
 description: Mera Khata - Safe Udhar Book
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.0.1+2
 
 environment:
   sdk: '>=3.3.0 <4.0.0'
@@ -13,7 +13,7 @@ dependencies:
   firebase_auth: ^5.3.1
   cloud_firestore: ^5.4.4
   google_sign_in: ^6.2.1
-  google_mobile_ads: ^7.0.0
+  unity_ads_plugin: ^0.3.12
   in_app_purchase: ^3.2.0
   sqflite: ^2.3.3
   path: ^1.9.0
@@ -33,4 +33,3 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
-  
